@@ -1,0 +1,336 @@
+:root {
+  --ink: #2a1d14;
+  --paper: #f7f4ee;
+  --panel: #fffdf9;
+  --line: rgba(42, 29, 20, 0.12);
+  --accent: #8a5a16;
+  --hot: rgba(201, 146, 42, 0.55);
+  font-family: Heebo, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  height: 100svh;
+}
+
+body {
+  direction: rtl;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.app-shell {
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.taskbar {
+  flex-shrink: 0;
+  padding: 0.45rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.taskbar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.55rem;
+}
+
+.taskbar h1 {
+  margin: 0;
+  margin-inline-end: 0.25rem;
+  font-family: 'Frank Ruhl Libre', Georgia, serif;
+  font-size: 1.2rem;
+}
+
+.taskbar-sep {
+  width: 1px;
+  height: 1.15rem;
+  background: var(--line);
+  margin-inline: 0.15rem;
+}
+
+.chip.ghost {
+  opacity: 0.7;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 0.15rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #f3f1ec;
+}
+
+.seg {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  opacity: 0.7;
+}
+
+.seg.active {
+  background: #2a1d14;
+  color: #fff8ec;
+  opacity: 1;
+}
+
+.stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  background: #f3f1ec;
+}
+
+.scene-canvas,
+.stage > div {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.photo-stage {
+  width: min(960px, 100%);
+  margin: 0 auto;
+  padding: 0.75rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.photo-caption {
+  margin: 0;
+  text-align: center;
+  font-size: 0.88rem;
+  opacity: 0.72;
+}
+
+.photo-wrap {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  line-height: 0;
+  filter: drop-shadow(0 12px 28px rgba(60, 40, 10, 0.12));
+}
+
+.photo-wrap img {
+  display: block;
+  max-width: 100%;
+  max-height: 58vh;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+}
+
+.photo-stage.kind-rosh .focus-box {
+  left: 50%;
+  top: 12%;
+  width: 34%;
+  height: 46%;
+}
+
+.photo-stage.kind-yad .focus-box {
+  left: 16%;
+  top: 14%;
+  width: 30%;
+  height: 44%;
+}
+
+.focus-box {
+  position: absolute;
+  border: 2px solid rgba(201, 146, 42, 0.9);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.hotspot {
+  position: absolute;
+  padding: 0;
+  border: 2px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.hotspot.hover {
+  border-color: rgba(201, 146, 42, 0.7);
+  background: rgba(232, 184, 74, 0.12);
+}
+
+.hotspot.on {
+  border-color: #c9a227;
+  background: rgba(232, 184, 74, 0.16);
+}
+
+.is-open.kind-rosh .photo-wrap img,
+.is-open.kind-yad .photo-wrap img {
+  /* the lift is on the selected box via hotspots, not the whole photo */
+}
+
+.klaf-tray {
+  min-height: 7.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.klaf-placeholder {
+  margin: 0;
+  opacity: 0.45;
+  font-size: 0.88rem;
+}
+
+.klaf-card {
+  width: min(560px, 100%);
+  background: #f4e7c8;
+  border: 1px solid #d9c49a;
+  box-shadow: 0 8px 22px rgba(80, 55, 15, 0.12);
+  padding: 0.85rem 1.1rem 1rem;
+  animation: klaf-out 0.45s ease-out;
+}
+
+.klaf-card header {
+  font-family: 'Frank Ruhl Libre', Georgia, serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  margin-bottom: 0.35rem;
+}
+
+.klaf-verse {
+  margin: 0;
+  font-family: 'Frank Ruhl Libre', Georgia, serif;
+  font-size: 1.12rem;
+  line-height: 1.7;
+}
+
+.klaf-src {
+  margin: 0.45rem 0 0;
+  font-size: 0.78rem;
+  opacity: 0.65;
+}
+
+@keyframes klaf-out {
+  from {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.side-panel {
+  background: var(--panel);
+  border-inline-start: 1px solid var(--line);
+  padding: 1rem 1.05rem 1.2rem;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+.side-panel h3 {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.55;
+}
+
+.side-panel h2 {
+  margin: 0 0 0.4rem;
+  font-family: 'Frank Ruhl Libre', Georgia, serif;
+  font-size: 1.35rem;
+  color: var(--accent);
+}
+
+.muted {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  opacity: 0.65;
+  line-height: 1.45;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip,
+.open-btn {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+}
+
+.chip.on,
+.open-btn.on {
+  background: #2a1d14;
+  color: #fff8ec;
+  border-color: #2a1d14;
+}
+
+.open-btn {
+  align-self: start;
+}
+
+.explain {
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--line);
+}
+
+.explain p {
+  margin: 0;
+  line-height: 1.55;
+  font-size: 0.92rem;
+}
+
+.explain .verse {
+  font-family: 'Frank Ruhl Libre', Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  margin-bottom: 0.35rem;
+}
+
+.explain .source {
+  font-size: 0.78rem;
+  opacity: 0.65;
+  margin-bottom: 0.5rem;
+}
+
+@media (max-width: 800px) {
+  .taskbar {
+    padding: 0.4rem 0.7rem 0.45rem;
+  }
+
+  .photo-wrap img {
+    max-height: 38vh;
+  }
+}
