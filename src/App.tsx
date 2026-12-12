@@ -1,8 +1,7 @@
 import { Scene } from './components/Scene'
 import { TopBar } from './components/TopBar'
-import { ParshaPanel } from './components/ParshaPanel'
 import { KlafViewer } from './components/KlafViewer'
-import { YadPracticeBoard } from './components/YadPracticeBoard'
+import { SceneOverlays } from './components/SceneOverlays'
 import { useTefillinState } from './hooks/useTefillinState'
 
 export default function App() {
@@ -25,10 +24,9 @@ export default function App() {
               איפוס מבט
             </button>
           </div>
-          <YadPracticeBoard state={state} />
+          <SceneOverlays state={state} />
           <p className="stage-hint">גררו כדי לסובב · גלגלת או צביטה כדי להתקרב ולהתרחק</p>
         </main>
-        <ParshaPanel state={state} />
         <KlafViewer state={state} />
       </div>
     </div>

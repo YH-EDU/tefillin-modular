@@ -294,6 +294,8 @@ export function TefillinRosh({
                     label={'בית ' + (i + 1) + (practice && placed[i] ? ' – ' + getParsha(placed[i]!).label : '')}
                     onClick={() => onSlotClick(i)}
                     onHover={onSlotHover}
+                    mark={practice && placed[i] ? marks[i] : null}
+                    name={practice && placed[i] ? getParsha(placed[i]!).label : undefined}
                   />
                 </Html>
               )}

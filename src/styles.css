@@ -1050,3 +1050,188 @@ button:focus-visible {
   font-size: 1.75rem;
   line-height: 1.75;
 }
+
+/* ---------- no side panel: scene overlays ---------- */
+.parsha-panel { display: none !important; }
+
+.float-display {
+  position: absolute;
+  top: 0.8rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 32;
+  display: flex;
+  gap: 0.5rem;
+}
+.float-display button,
+.float-practice button {
+  border-radius: 999px;
+  border: 2px solid #6b4a1e;
+  background: #fffdf7;
+  color: #1f1712;
+  font-weight: 700;
+  font-size: 1.05rem;
+  padding: 0.4rem 1rem;
+  box-shadow: 0 3px 10px rgba(40, 28, 16, 0.18);
+  cursor: pointer;
+}
+.float-display .klaf-zoom { background: #6b4a1e; color: #fffdf7; }
+
+.float-practice {
+  position: absolute;
+  top: 0.8rem;
+  inset-inline-start: 0.8rem;
+  z-index: 32;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.float-practice .tray-count {
+  background: #fffdf7;
+  border: 2px solid #6b4a1e;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.float-practice button:disabled { opacity: 0.45; cursor: default; }
+
+.practice-tray {
+  position: absolute;
+  left: 50%;
+  bottom: 0.7rem;
+  transform: translateX(-50%);
+  z-index: 34;
+  width: min(96%, 760px);
+  padding: 0.45rem 0.7rem 0.6rem;
+  border-radius: 16px;
+  background: rgba(255, 253, 247, 0.95);
+  border: 2px solid #b99a62;
+  box-shadow: 0 6px 20px rgba(40, 28, 16, 0.2);
+}
+.practice-tray-title {
+  margin: 0 0 0.35rem;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #3a2612;
+}
+.practice-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+.practice-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 3.4rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: 12px;
+  border: 2px solid #8c6a36;
+  background: #fbf2dc;
+  color: #1f1712;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.practice-card .parsha-name {
+  font-family: 'Frank Ruhl Libre', Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(0.95rem, 1.5vw, 1.35rem);
+  line-height: 1.1;
+  text-align: center;
+}
+.practice-card .roll {
+  flex: none;
+  width: 0.7rem;
+  height: 2.2rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d9c39a, #f6ebd2 45%, #c9ad7c);
+  border: 1px solid #a98a55;
+}
+.practice-card.on {
+  border-color: #6b4a1e;
+  background: #f3dfa9;
+  box-shadow: 0 0 0 3px rgba(255, 196, 64, 0.7);
+}
+.practice-card.used { opacity: 0.35; cursor: default; }
+
+.float-feedback {
+  position: absolute;
+  top: 4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 33;
+  max-width: min(92%, 640px);
+  margin: 0;
+  padding: 0.4rem 1rem;
+  border-radius: 12px;
+  background: rgba(255, 253, 247, 0.96);
+  border: 2px solid #b99a62;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-align: center;
+  pointer-events: none;
+}
+.float-feedback.ok { border-color: #1f5a2e; color: #1f5a2e; }
+.float-feedback.warn { border-color: #a3281b; color: #a3281b; }
+
+.float-done {
+  position: absolute;
+  top: 7.2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 33;
+}
+
+.bayit-hit.marked { pointer-events: auto; }
+.bayit-mark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  line-height: 1;
+}
+.bayit-hit { position: relative; }
+.bayit-mark b { font-size: 16px; font-weight: 800; }
+.bayit-mark i {
+  font-style: normal;
+  font-size: 6px;
+  font-weight: 700;
+  margin-top: 2px;
+  white-space: nowrap;
+  color: #1f1712;
+  background: rgba(255, 253, 247, 0.85);
+  border-radius: 3px;
+  padding: 0 1px;
+}
+.bayit-hit.marked.ok { border-color: #1f5a2e; background: rgba(120, 190, 110, 0.28); }
+.bayit-hit.marked.ok .bayit-mark b { color: #1f5a2e; }
+.bayit-hit.marked.bad { border-color: #a3281b; background: rgba(220, 110, 95, 0.28); }
+.bayit-hit.marked.bad .bayit-mark b { color: #a3281b; }
+
+.yad-board { z-index: 6; padding-bottom: 9rem; }
+
+@media (max-width: 860px) {
+  .practice-tray { bottom: 0.4rem; width: 98%; padding: 0.3rem 0.4rem 0.4rem; }
+  .practice-tray-title { font-size: 0.82rem; }
+  .practice-card { min-height: 2.8rem; flex-direction: column; gap: 0.1rem; }
+  .practice-card .roll { display: none; }
+  .float-practice { top: 0.4rem; inset-inline-start: 0.4rem; gap: 0.3rem; }
+  .float-practice button, .float-display button { font-size: 0.9rem; padding: 0.3rem 0.7rem; }
+  .float-feedback { top: 3.4rem; font-size: 0.9rem; }
+  .yad-board { padding-bottom: 6.5rem; }
+  .stage .zoom-controls { bottom: 6.2rem; }
+}
+
+.stage:has(.practice-tray) .stage-hint { display: none; }
+@media (max-width: 860px) {
+  .bayit-mark i { display: none; }
+  .bayit-mark b { font-size: 20px; }
+  .float-done { top: auto; bottom: 7.2rem; }
+}

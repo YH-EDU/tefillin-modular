@@ -16,19 +16,25 @@ export function BayitHit({
   label,
   onClick,
   onHover,
+  mark,
+  name,
 }: {
   slot: number
   hot: boolean
   label: string
   onClick: () => void
   onHover: (slot: number | null) => void
+  /** Practice feedback shown on the bayit itself (no numbers). */
+  mark?: 'ok' | 'bad' | null
+  name?: string
 }) {
   return (
     <button
       type="button"
-      className={'bayit-hit' + (hot ? ' hot' : '')}
-      data-slot={slot}
+      className={'bayit-hit' + (hot ? ' hot' : '') + (mark ? ' marked ' + mark : '')}
+      data-slot={slot >= 0 ? slot : undefined}
       aria-label={label}
+      data-mark={mark ?? undefined}
       onClick={(e) => {
         e.stopPropagation()
         onClick()
@@ -40,6 +46,13 @@ export function BayitHit({
           suppressHover = false
           onHover(null)
         }}
-    />
+    >
+      {mark && (
+        <span className="bayit-mark" aria-hidden="true">
+          <b>{mark === 'ok' ? '✓' : '✗'}</b>
+          {name && <i>{name}</i>}
+        </span>
+      )}
+    </button>
   )
 }
