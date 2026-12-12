@@ -1,10 +1,9 @@
-import { Html } from '@react-three/drei'
 import { DoubleSide } from 'three'
 import { PartGroup } from './materials'
 import { getParsha } from '../data/parshiyot'
+import { useMemo } from 'react'
 import { Base, CUBE, HollowCell, OpenHinge, type ModelProps } from './TefillinRosh'
 import { Klaf } from './Klaf'
-import { SlotBadge } from './SlotBadge'
 
 const TINT = { ok: '#c9e6bd', bad: '#f2c1b9', none: '#f7edd6' }
 
@@ -16,7 +15,8 @@ const TINT = { ok: '#c9e6bd', bad: '#f2c1b9', none: '#f7edd6' }
 export function TefillinYad({
   opened,
   mode,
-  placed,
+  order,
+
   marks,
   drawnParsha,
   selectedId,
@@ -28,6 +28,10 @@ export function TefillinYad({
   const is = (id: NonNullable<typeof selectedId>) => selectedId === id || hoveredId === id
   const drawn = drawnParsha ? getParsha(drawnParsha) : null
   const practice = mode === 'practice'
+  const sections = useMemo(() => order.map((id) => {
+    const p = getParsha(id)
+    return { label: p.label, verses: p.verses }
+  }), [order])
   const klafW = 0.88
   const klafD = 0.78
   const colW = klafW / 4
@@ -49,6 +53,7 @@ export function TefillinYad({
             length={0.55}
             label={drawn?.label ?? ''}
             verses={drawn?.verses ?? []}
+          sections={sections}
             onClick={() => onSlotClick(0)}
           />
         )}
@@ -68,15 +73,7 @@ export function TefillinYad({
                     <planeGeometry args={[colW - 0.014, klafD]} />
                     <meshStandardMaterial color={m === 'ok' ? TINT.ok : m === 'bad' ? TINT.bad : TINT.none} roughness={0.95} metalness={0} side={DoubleSide} />
                   </mesh>
-                  <Html position={[0, -0.04, 0]} center zIndexRange={[20, 0]}>
-                    <SlotBadge
-                      slot={i}
-                      mark={m}
-                      filled={Boolean(placed[i])}
-                      label={'מקום ' + (i + 1) + (placed[i] ? ' – ' + getParsha(placed[i]!).label : ' – ריק')}
-                      onClick={() => onSlotClick(i)}
-                    />
-                  </Html>
+
                 </group>
               )
             })}

@@ -1,5 +1,6 @@
+import { suppressBayitHoverUntilMove } from './BayitHit'
 import { useRef, useState } from 'react'
-import { getParsha, METHOD_LABEL, PARSHIYOT, type ParshaId } from '../data/parshiyot'
+import { getParsha, METHOD_LABEL, type ParshaId } from '../data/parshiyot'
 import type { TefillinState } from '../hooks/useTefillinState'
 
 function nearestSlot(x: number, y: number): number | null {
@@ -21,6 +22,7 @@ function nearestSlot(x: number, y: number): number | null {
 
 export function ParshaPanel({ state }: { state: TefillinState }) {
   const [drag, setDrag] = useState<{ id: ParshaId; x: number; y: number } | null>(null)
+  const droppedAt = useRef<{ x: number; y: number } | null>(null)
   const start = useRef<{ id: ParshaId; x: number; y: number; moved: boolean } | null>(null)
   const selected = state.selectedParsha
     ? getParsha(state.selectedParsha)
@@ -33,6 +35,7 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
 
   const onPointerDown = (e: React.PointerEvent, id: ParshaId) => {
     if (practice && state.placed.includes(id)) return
+    droppedAt.current = null
     start.current = { id, x: e.clientX, y: e.clientY, moved: false }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
@@ -40,7 +43,15 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
     const s = start.current
     if (!s) return
     if (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 6) s.moved = true
-    if (s.moved) setDrag({ id: s.id, x: e.clientX, y: e.clientY })
+    if (s.moved) {
+      setDrag({ id: s.id, x: e.clientX, y: e.clientY })
+      // Highlight the compartment under the pointer while dragging.
+      const under = document.elementFromPoint(e.clientX, e.clientY)
+      const hit = under instanceof Element ? under.closest('.bayit-hit[data-slot]') : null
+      const d = droppedAt.current
+      const still = d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4
+      state.setHoverSlot(hit && !still ? Number(hit.getAttribute('data-slot')) : null)
+    }
   }
   const onPointerUp = (e: React.PointerEvent, id: ParshaId) => {
     const s = start.current
@@ -48,6 +59,9 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
     if (!s) return
     if (s.moved) {
       setDrag(null)
+      droppedAt.current = { x: e.clientX, y: e.clientY }
+      suppressBayitHoverUntilMove()
+      state.setHoverSlot(null)
       const el = document.elementFromPoint(e.clientX, e.clientY)
       const slot = nearestSlot(e.clientX, e.clientY)
       if (slot !== null) state.placeParsha(slot, s.id)
@@ -89,7 +103,7 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
             : 'לחצו על פרשה כדי להוציא אותה מהבית ולקרוא אותה. לחיצה נוספת מחזירה אותה פנימה.'}
         </p>
         <div className="tray-cards">
-          {PARSHIYOT.map((p) => {
+          {state.order.map(getParsha).map((p) => {
             const inPlace = practice && state.placed.includes(p.id)
             const out = !practice && state.drawnParsha === p.id
             const on = state.selectedParsha === p.id
@@ -106,9 +120,11 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
                 onPointerCancel={() => {
                   start.current = null
                   setDrag(null)
+                  state.setHoverSlot(null)
                 }}
               >
                 <span className="roll" aria-hidden="true" />
+                <span className="card-no" aria-hidden="true">{state.order.indexOf(p.id) + 1}</span>
                 <span className="parsha-name">{p.label}</span>
                 <span className="parsha-src">{inPlace ? 'הונחה' : out ? 'בחוץ' : p.source}</span>
               </button>
@@ -116,7 +132,7 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
           })}
         </div>
 
-        {practice && (
+        {practice && state.kind === 'rosh' && (
           <div className="slot-board" role="group" aria-label="מקומות הפרשיות">
             {[0, 1, 2, 3].map((i) => {
               const id = state.placed[i]
