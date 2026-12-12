@@ -7,7 +7,7 @@ import type { TefillinState } from '../hooks/useTefillinState'
 import { TefillinRosh } from './TefillinRosh'
 import { TefillinYad } from './TefillinYad'
 
-const DEFAULT_POS: [number, number, number] = [3.0, 4.7, 5.2]
+const DEFAULT_POS: [number, number, number] = [4.6, 2.6, 4.6]
 const MIN_D = 2.6
 const MAX_D = 12
 
@@ -67,7 +67,7 @@ export function Scene({ state }: { state: TefillinState }) {
     opened: state.opened,
     partitions: state.partitions,
     order: state.order,
-    placed: state.placed,
+    drawnParsha: state.drawnParsha,
     selectedParsha: state.selectedParsha,
     selectedId: state.selectedId,
     hoveredId: state.hoveredId,

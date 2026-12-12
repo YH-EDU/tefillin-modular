@@ -12,10 +12,9 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
   const [drag, setDrag] = useState<{ id: ParshaId; x: number; y: number } | null>(null)
   const start = useRef<{ id: ParshaId; x: number; y: number; moved: boolean } | null>(null)
   const selected = state.selectedParsha ? getParsha(state.selectedParsha) : null
-  const placedCount = state.placed.filter(Boolean).length
+  const drawn = state.drawnParsha
 
   const onPointerDown = (e: React.PointerEvent, id: ParshaId) => {
-    if (state.placed.includes(id)) return
     start.current = { id, x: e.clientX, y: e.clientY, moved: false }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
@@ -25,7 +24,6 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
     if (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 6) {
       s.moved = true
       window.__dragParsha = s.id
-      state.selectParsha(s.id)
     }
     if (s.moved) setDrag({ id: s.id, x: e.clientX, y: e.clientY })
   }
@@ -39,21 +37,14 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
       const el = document.elementFromPoint(e.clientX, e.clientY)
       const canvas = el instanceof HTMLCanvasElement
       const badge = el instanceof Element ? el.closest('.slot-badge') : null
-      if (badge) {
-        badge.dispatchEvent(
-          new PointerEvent('pointerup', { bubbles: true, clientX: e.clientX, clientY: e.clientY }),
-        )
-      } else if (canvas) {
-        const target = document.elementFromPoint(e.clientX, e.clientY)
-        target?.dispatchEvent(
-          new PointerEvent('pointerup', { bubbles: true, clientX: e.clientX, clientY: e.clientY }),
-        )
+      if (canvas || badge) {
+        state.placeParsha(0, s.id)
       }
       window.setTimeout(() => {
         window.__dragParsha = null
       }, 50)
     } else {
-      state.selectParsha(state.selectedParsha === id ? null : id)
+      state.selectParsha(id)
     }
   }
 
@@ -62,21 +53,17 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
       <div className="tray">
         <div className="tray-head">
           <h2>פרשיות</h2>
-          <span className="tray-count">{placedCount}/4</span>
-          <button type="button" className="reset-btn" onClick={state.resetParshiot} disabled={placedCount === 0}>
+          
+          <button type="button" className="reset-btn" onClick={state.resetParshiot} disabled={!drawn}>
             איפוס
           </button>
         </div>
         <p className="tray-help">
-          {state.opened
-            ? state.kind === 'rosh'
-              ? 'לחצו על פרשה ואז על הבית שלה, או גררו אותה אל הבית. לחיצה על פרשה שהוכנסה מוציאה אותה.'
-              : 'לחצו על פרשה ואז על המקום שלה בקלף, או גררו אותה לשם. לחיצה על פרשה שהונחה מוציאה אותה.'
-            : 'לחצו «פתח» כדי לפתוח את התפילין ולהכניס את הפרשיות.'}
+          לחצו על פרשה כדי להוציא אותה מהבית ולקרוא אותה. לחיצה נוספת מחזירה אותה פנימה.
         </p>
         <div className="tray-cards">
           {PARSHIYOT.map((p) => {
-            const used = state.placed.includes(p.id)
+            const used = drawn === p.id
             const on = state.selectedParsha === p.id
             return (
               <button
@@ -84,7 +71,6 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
                 type="button"
                 className={`parsha-card${on ? ' on' : ''}${used ? ' used' : ''}`}
                 aria-pressed={on}
-                disabled={used}
                 onPointerDown={(e) => onPointerDown(e, p.id)}
                 onPointerMove={onPointerMove}
                 onPointerUp={(e) => onPointerUp(e, p.id)}
@@ -96,7 +82,7 @@ export function ParshaPanel({ state }: { state: TefillinState }) {
               >
                 <span className="roll" aria-hidden="true" />
                 <span className="parsha-name">{p.label}</span>
-                <span className="parsha-src">{used ? 'הוכנסה' : p.source}</span>
+                <span className="parsha-src">{used ? 'בחוץ' : p.source}</span>
               </button>
             )
           })}

@@ -5,13 +5,13 @@ import { DoubleSide, type Group } from 'three'
 import type { PartId } from '../data/parts'
 import { getParsha, type ParshaId } from '../data/parshiyot'
 import { LeatherBox, PartGroup, SHIN_COLOR, SHIN_HOT } from './materials'
-import type { Slots } from '../hooks/useTefillinState'
+import { Klaf } from './Klaf'
 
 export type ModelProps = {
   opened: boolean
   partitions: boolean
   order: ParshaId[]
-  placed: Slots
+  drawnParsha: ParshaId | null
   selectedParsha: ParshaId | null
   selectedId: PartId | null
   hoveredId: PartId | null
@@ -29,9 +29,9 @@ export type ModelProps = {
  * (x = -CUBE/2) to the wearer's left (x = +CUBE/2).
  */
 export const CUBE = 1
-export const TITURA = 1.56
-export const TITURA_H = 0.26
-export const MAAVARTA_D = 0.42
+export const TITURA = 1.24
+export const TITURA_H = 0.2
+export const MAAVARTA_D = 0.28
 export const WALL = 0.05
 export const SPREAD = 0.16
 const GROOVE = '#070605'
@@ -48,41 +48,45 @@ export function Base({
   onHover: (id: PartId | null) => void
 }) {
   const y = -CUBE / 2 - TITURA_H / 2
-  const side = 0.2
-  const mW = TITURA * 0.82
-  const tunnel = mW - side * 2
+  const side = 0.16
+  const tunnel = TITURA - side * 2
 
   return (
     <group>
       <PartGroup partId="titura" onSelect={onSelect} onHover={onHover} position={[0, y, 0]}>
-        {/* upper and lower layers of the titura, with a visible seam between them */}
-        <LeatherBox args={[TITURA, TITURA_H * 0.56, TITURA]} position={[0, TITURA_H * 0.22, 0]} highlighted={is('titura')} />
-        <LeatherBox
-          args={[TITURA * 1.02, TITURA_H * 0.4, TITURA * 1.02]}
-          position={[0, -TITURA_H * 0.3, 0]}
-          highlighted={is('titura')}
-          color="#141210"
-        />
+        <LeatherBox args={[TITURA, TITURA_H, TITURA]} highlighted={is('titura')} />
       </PartGroup>
 
+      {/* ma'avarta: the strap passage extending back from the titura, joined flush to its back edge */}
       <PartGroup
         partId="maavarta"
         onSelect={onSelect}
         onHover={onHover}
-        position={[0, y, -(TITURA / 2 + MAAVARTA_D / 2 - 0.02)]}
+        position={[0, y, -(TITURA / 2 + MAAVARTA_D / 2)]}
       >
-        <LeatherBox args={[side, TITURA_H, MAAVARTA_D]} position={[-(tunnel / 2 + side / 2), 0, 0]} highlighted={is('maavarta')} />
-        <LeatherBox args={[side, TITURA_H, MAAVARTA_D]} position={[tunnel / 2 + side / 2, 0, 0]} highlighted={is('maavarta')} />
-        <LeatherBox args={[mW, TITURA_H * 0.36, MAAVARTA_D]} position={[0, -TITURA_H * 0.32, 0]} highlighted={is('maavarta')} />
-        <LeatherBox args={[mW, TITURA_H * 0.3, MAAVARTA_D]} position={[0, TITURA_H * 0.35, 0]} highlighted={is('maavarta')} />
+        <LeatherBox
+          args={[side, TITURA_H, MAAVARTA_D]}
+          position={[-(tunnel / 2 + side / 2), 0, 0]}
+          highlighted={is('maavarta')}
+        />
+        <LeatherBox
+          args={[side, TITURA_H, MAAVARTA_D]}
+          position={[tunnel / 2 + side / 2, 0, 0]}
+          highlighted={is('maavarta')}
+        />
+        <LeatherBox
+          args={[tunnel, TITURA_H * 0.4, MAAVARTA_D]}
+          position={[0, -TITURA_H * 0.3, 0]}
+          highlighted={is('maavarta')}
+        />
       </PartGroup>
     </group>
   )
 }
 
 /**
- * Opening: the bayit lifts off the titura and turns over, so its open bottom
- * faces the viewer and the compartments (or the single hand compartment) can be filled.
+ * Hinge at the back bottom edge of the bayit (as on main): the titura stays put and the
+ * bayit tips back smoothly by 90°, like a real tefillin being opened from its base.
  */
 export function OpenHinge({ opened, children }: { opened: boolean; children: ReactNode }) {
   const ref = useRef<Group>(null)
@@ -90,16 +94,18 @@ export function OpenHinge({ opened, children }: { opened: boolean; children: Rea
 
   useFrame((_, dt) => {
     const target = opened ? 1 : 0
-    t.current += (target - t.current) * damp(dt, 7)
+    t.current += (target - t.current) * damp(dt, 6)
     if (Math.abs(target - t.current) < 0.002) t.current = target
     if (ref.current) {
-      const k = t.current
-      ref.current.rotation.x = k * Math.PI
-      ref.current.position.set(0, k * 0.55, k * 0.75)
+      ref.current.rotation.x = t.current * (-Math.PI / 2)
     }
   })
 
-  return <group ref={ref}>{children}</group>
+  return (
+    <group ref={ref} position={[0, -CUBE / 2, -CUBE / 2]}>
+      <group position={[0, CUBE / 2, CUBE / 2]}>{children}</group>
+    </group>
+  )
 }
 
 /** Smoothly moves children apart when the partitions are shown. */
@@ -206,16 +212,6 @@ function Grooves({ partitions }: { partitions: boolean }) {
   )
 }
 
-/** A rolled parchment inside a compartment. */
-export function PlacedRoll({ length = 0.7 }: { length?: number }) {
-  return (
-    <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
-      <cylinderGeometry args={[0.065, 0.065, length, 20]} />
-      <meshStandardMaterial color="#f1e3c2" roughness={0.9} metalness={0} />
-    </mesh>
-  )
-}
-
 export function dragParsha(): ParshaId | null {
   return (window as unknown as { __dragParsha?: ParshaId | null }).__dragParsha ?? null
 }
@@ -224,16 +220,12 @@ export function TefillinRosh({
   opened,
   partitions,
   order,
-  placed,
-  selectedParsha,
+  drawnParsha,
   selectedId,
   hoveredId,
-  hoverSlot,
   onSelect,
   onHover,
   onSlotClick,
-  onSlotHover,
-  onDropParsha,
 }: ModelProps) {
   const is = (id: PartId) => selectedId === id || hoveredId === id
   const w = CUBE / 4
@@ -244,74 +236,37 @@ export function TefillinRosh({
 
       <OpenHinge opened={opened}>
         {[0, 1, 2, 3].map((i) => {
-          const filled = placed[i]
-          const hot = hoverSlot === i
+          const id = order[i]
+          const out = drawnParsha === id
           return (
             <SpreadCell key={i} i={i} partitions={partitions}>
-              <PartGroup partId={order[i]} onSelect={onSelect} onHover={onHover}>
-                <HollowCell width={w - 0.012} highlighted={is(order[i]) || is('bayit') || hot} />
+              <PartGroup partId={id} onSelect={onSelect} onHover={onHover}>
+                <HollowCell width={w - 0.012} highlighted={is(id) || is('bayit')} />
               </PartGroup>
-              {filled && <PlacedRoll length={CUBE * 0.7} />}
 
-              {/* click / drop target over the open bottom of the compartment */}
-              {opened && (
-                <mesh
-                  position={[0, -CUBE / 2 - 0.004, 0]}
-                  rotation={[Math.PI / 2, 0, 0]}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onSlotClick(i)
-                  }}
-                  onPointerOver={(e) => {
-                    e.stopPropagation()
-                    onSlotHover(i)
-                    document.body.style.cursor = 'pointer'
-                  }}
-                  onPointerOut={() => {
-                    onSlotHover(null)
-                    document.body.style.cursor = 'auto'
-                  }}
-                  onPointerUp={(e) => {
-                    const id = dragParsha()
-                    if (id) {
-                      e.stopPropagation()
-                      onDropParsha(i, id)
-                    }
-                  }}
-                >
-                  <planeGeometry args={[w - 0.012, CUBE]} />
-                  <meshBasicMaterial
-                    transparent
-                    opacity={hot && selectedParsha ? 0.35 : 0.001}
-                    color="#d8a93c"
-                    side={DoubleSide}
-                    depthWrite={false}
-                  />
-                </mesh>
-              )}
+              {/* the parchment slides out of the open bottom and unrolls, as on main */}
+              <Klaf
+                opened={opened}
+                active={out}
+                x={0}
+                length={w * 0.72}
+                label={getParsha(id).label}
+                verse={getParsha(id).verses[0] ?? ''}
+                onClick={() => onSlotClick(i)}
+              />
 
+              {/* fallback: small numbered badge at the compartment opening */}
               {opened && (
-                <Html
-                  position={[0, -CUBE / 2 + 0.12, 0]}
-                  center
-                  zIndexRange={[20, 0]}
-                >
+                <Html position={[0, -CUBE / 2 - 0.01, CUBE / 2 + 0.06]} center zIndexRange={[20, 0]}>
                   <button
                     type="button"
-                    className={`slot-badge${filled ? ' filled' : ''}`}
+                    className={`slot-badge${out ? ' filled' : ''}`}
                     dir="rtl"
-                    title={getParsha(order[i]).label}
-                    aria-label={`בית ${i + 1}${filled ? ' – ' + getParsha(filled).label : ''}`}
+                    title={getParsha(id).label}
+                    aria-label={`בית ${i + 1} – ${getParsha(id).label}`}
                     onClick={(e) => {
                       e.stopPropagation()
                       onSlotClick(i)
-                    }}
-                    onPointerUp={(e) => {
-                      const id = dragParsha()
-                      if (id) {
-                        e.stopPropagation()
-                        onDropParsha(i, id)
-                      }
                     }}
                   >
                     {i + 1}

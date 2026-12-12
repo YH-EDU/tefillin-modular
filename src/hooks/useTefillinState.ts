@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { PartId, TefillinKind } from '../data/parts'
-import { getParsha, ORDER, type Method, type ParshaId } from '../data/parshiyot'
+import { ORDER, type Method, type ParshaId } from '../data/parshiyot'
 
 export type Slots = (ParshaId | null)[]
 
@@ -10,17 +10,12 @@ export interface Feedback {
   key: number
 }
 
-const emptySlots = (): Record<TefillinKind, Slots> => ({
-  rosh: [null, null, null, null],
-  yad: [null, null, null, null],
-})
-
 export function useTefillinState() {
   const [kind, setKind] = useState<TefillinKind>('rosh')
   const [openedBy, setOpenedBy] = useState<Record<TefillinKind, boolean>>({ rosh: false, yad: false })
   const [partsBy, setPartsBy] = useState<Record<TefillinKind, boolean>>({ rosh: false, yad: false })
   const [method, setMethodState] = useState<Method>('rashi')
-  const [placedBy, setPlacedBy] = useState<Record<TefillinKind, Slots>>(emptySlots)
+  const [drawnBy, setDrawnBy] = useState<Record<TefillinKind, ParshaId | null>>({ rosh: null, yad: null })
   const [selectedParsha, setSelectedParsha] = useState<ParshaId | null>(null)
   const [selectedId, setSelectedId] = useState<PartId | null>(null)
   const [hoveredId, setHoveredId] = useState<PartId | null>(null)
@@ -31,7 +26,9 @@ export function useTefillinState() {
 
   const opened = openedBy[kind]
   const partitions = partsBy[kind]
-  const placed = placedBy[kind]
+  const drawnParsha = drawnBy[kind]
+  const setDrawnParsha = (v: ParshaId | null | ((d: ParshaId | null) => ParshaId | null)) =>
+    setDrawnBy((d) => ({ ...d, [kind]: typeof v === 'function' ? v(d[kind]) : v }))
   const order = useMemo(() => ORDER[method], [method])
 
   const say = useCallback((tone: Feedback['tone'], text: string) => {
@@ -50,7 +47,10 @@ export function useTefillinState() {
       setKind(which)
       setOpenedBy((o) => {
         const next = !o[which]
-        if (!next) setPartsBy((p) => ({ ...p, [which]: false }))
+        if (!next) {
+          setPartsBy((p) => ({ ...p, [which]: false }))
+          setDrawnBy((d) => ({ ...d, [which]: null }))
+        }
         return { ...o, [which]: next }
       })
       setSelectedParsha(null)
@@ -73,9 +73,9 @@ export function useTefillinState() {
     (m: Method) => {
       setMethodState((prev) => {
         if (prev !== m) {
-          setPlacedBy(emptySlots())
+          setDrawnBy({ rosh: null, yad: null })
           setSelectedParsha(null)
-          say('info', m === 'rashi' ? 'עברתם לשיטת רש״י — הפרשיות הוחזרו למגש' : 'עברתם לשיטת רבנו תם — הפרשיות הוחזרו למגש')
+          say('info', m === 'rashi' ? 'עברתם לשיטת רש״י — סדר הבתים השתנה' : 'עברתם לשיטת רבנו תם — סדר הבתים השתנה')
         }
         return m
       })
@@ -83,71 +83,59 @@ export function useTefillinState() {
     [say],
   )
 
-  const selectParsha = useCallback((id: ParshaId | null) => {
-    setSelectedParsha(id)
-    setFeedback(null)
-  }, [])
-
-  /** Insert a parsha into a slot (compartment in the head, position on the parchment in the hand). */
-  const placeParsha = useCallback(
-    (slot: number, id: ParshaId) => {
-      const expected = order[slot]
-      const current = placedBy[kind]
-      if (current.includes(id)) return
-      if (current[slot]) {
-        say('warn', 'המקום הזה כבר תפוס. הוציאו קודם את הפרשה שנמצאת בו.')
-        return
-      }
-      if (expected !== id) {
-        const where = kind === 'rosh' ? `בית ${order.indexOf(id) + 1}` : `מקום ${order.indexOf(id) + 1}`
-        say('warn', `כמעט! לפי ${method === 'rashi' ? 'רש״י' : 'רבנו תם'}, «${getParsha(id).label}» נכנסת ל${where}. נסו שוב.`)
-        return
-      }
-      const next = current.slice()
-      next[slot] = id
-      setPlacedBy((p) => ({ ...p, [kind]: next }))
-      setSelectedParsha(null)
-      if (next.every(Boolean)) {
-        say('ok', kind === 'rosh' ? 'כל הכבוד! כל ארבע הפרשיות במקומן הנכון.' : 'כל הכבוד! כל ארבע הפרשיות על הקלף, לפי הסדר.')
-      } else {
-        say('ok', `יפה! «${getParsha(id).label}» במקום הנכון.`)
-      }
+  /**
+   * Parsha release, as on main: every parsha sits inside its bayit; choosing it slides it
+   * out and unrolls it, choosing it again (or clicking the parchment) slides it back in.
+   */
+  const toggleParsha = useCallback(
+    (id: ParshaId) => {
+      setSelectedParsha(id)
+      if (!openedBy[kind]) setOpenedBy((o) => ({ ...o, [kind]: true }))
+      setDrawnParsha((d) => (d === id ? null : id))
+      setFeedback(null)
     },
-    [order, placedBy, kind, method, say],
+    [openedBy, kind],
   )
 
-  const removeFromSlot = useCallback(
-    (slot: number) => {
-      const current = placedBy[kind]
-      const id = current[slot]
-      if (!id) return
-      const next = current.slice()
-      next[slot] = null
-      setPlacedBy((p) => ({ ...p, [kind]: next }))
+  const selectParsha = useCallback((id: ParshaId | null) => {
+    if (id === null) {
+      setSelectedParsha(null)
+      setDrawnParsha(null)
+    } else {
+      toggleParsha(id)
+    }
+    setFeedback(null)
+  }, [toggleParsha])
+
+  /** Kept for drag-and-drop: dropping a card on the model slides that parsha out. */
+  const placeParsha = useCallback(
+    (_slot: number, id: ParshaId) => {
       setSelectedParsha(id)
-      say('info', `«${getParsha(id).label}» הוצאה וחזרה למגש.`)
+      if (!openedBy[kind]) setOpenedBy((o) => ({ ...o, [kind]: true }))
+      setDrawnParsha(id)
+      setFeedback(null)
     },
-    [placedBy, kind, say],
+    [openedBy, kind],
   )
 
   const clickSlot = useCallback(
     (slot: number) => {
-      if (selectedParsha) {
-        placeParsha(slot, selectedParsha)
-      } else if (placedBy[kind][slot]) {
-        removeFromSlot(slot)
-      } else {
-        say('info', 'בחרו קודם פרשה מהמגש, ואז לחצו על המקום שלה.')
+      if (kind === 'yad') {
+        if (drawnParsha) setDrawnParsha(null)
+        return
       }
+      const id = order[slot]
+      if (!id) return
+      toggleParsha(id)
     },
-    [selectedParsha, placedBy, kind, placeParsha, removeFromSlot, say],
+    [kind, drawnParsha, order, toggleParsha],
   )
 
   const resetParshiot = useCallback(() => {
-    setPlacedBy((p) => ({ ...p, [kind]: [null, null, null, null] }))
+    setDrawnParsha(null)
     setSelectedParsha(null)
-    say('info', 'כל הפרשיות חזרו למגש.')
-  }, [kind, say])
+    setFeedback(null)
+  }, [])
 
   const selectPart = useCallback((id: PartId) => setSelectedId(id), [])
   const resetCamera = useCallback(() => setCameraKey((k) => k + 1), [])
@@ -161,8 +149,7 @@ export function useTefillinState() {
     partsBy,
     method,
     order,
-    placed,
-    placedBy,
+    drawnParsha,
     selectedParsha,
     selectedId,
     hoveredId,
@@ -178,7 +165,6 @@ export function useTefillinState() {
     setMethod,
     selectParsha,
     placeParsha,
-    removeFromSlot,
     clickSlot,
     resetParshiot,
     selectPart,
