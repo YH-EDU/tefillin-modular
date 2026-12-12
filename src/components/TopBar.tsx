@@ -1,63 +1,119 @@
+import { useCallback, useEffect, useState } from 'react'
 import type { TefillinKind } from '../data/parts'
 import type { TefillinState } from '../hooks/useTefillinState'
 
-export function TopBar({ state }: { state: TefillinState }) {
+function KindGroup({
+  which,
+  label,
+  state,
+}: {
+  which: TefillinKind
+  label: string
+  state: TefillinState
+}) {
+  const active = state.kind === which
+  const opened = state.openedBy[which]
+  const parts = state.partsBy[which]
   return (
-    <header className="taskbar">
-      <div className="taskbar-row">
-        <h1>תפילין</h1>
+    <div className={`kind-group${active ? ' active' : ''}`} role="group" aria-label={label}>
+      <button
+        type="button"
+        className={`kind-btn${active ? ' on' : ''}`}
+        aria-pressed={active}
+        onClick={() => state.switchKind(which)}
+      >
+        {label}
+      </button>
+      <button
+        type="button"
+        className={`tool-btn${active && opened ? ' on' : ''}`}
+        aria-pressed={active && opened}
+        onClick={() => state.toggleOpen(which)}
+      >
+        {opened ? 'סגור' : 'פתח'}
+      </button>
+      <button
+          type="button"
+          className={`tool-btn${active && parts ? ' on' : ''}`}
+          aria-pressed={active && parts}
+          onClick={() => state.togglePartitions(which)}
+          title={which === 'rosh' ? 'הפרדת ארבעת הבתים כדי לראות את המחיצות' : 'הצגת הקלף ומקומות הפרשיות בתוכו'}
+        >
+          מחיצה
+        </button>
+    </div>
+  )
+}
 
-        <div className="segmented" role="group" aria-label="סוג תפילין">
+export function TopBar({ state }: { state: TefillinState }) {
+  const [fs, setFs] = useState(false)
+
+  useEffect(() => {
+    const onChange = () => setFs(Boolean(document.fullscreenElement))
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => undefined)
+      }
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [])
+
+  const toggleFs = useCallback(() => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen()
+    } else {
+      void document.documentElement.requestFullscreen().catch(() => undefined)
+    }
+  }, [])
+
+  return (
+    <header className="topbar">
+      <h1 className="brand">תפילין מודולרי</h1>
+
+      <div className="controls">
+        <KindGroup which="rosh" label="ראש" state={state} />
+        <KindGroup which="yad" label="יד" state={state} />
+      </div>
+
+      <div className="topbar-end">
+        <div className="method" role="group" aria-label="שיטת סידור הפרשיות">
           <button
             type="button"
-            className={state.kind === 'rosh' ? 'seg active' : 'seg'}
-            onClick={() => state.switchKind('rosh' as TefillinKind)}
+            className={state.method === 'rashi' ? 'on' : ''}
+            aria-pressed={state.method === 'rashi'}
+            onClick={() => state.setMethod('rashi')}
           >
-            של ראש
+            רש״י
           </button>
           <button
             type="button"
-            className={state.kind === 'yad' ? 'seg active' : 'seg'}
-            onClick={() => state.switchKind('yad' as TefillinKind)}
+            className={state.method === 'rt' ? 'on' : ''}
+            aria-pressed={state.method === 'rt'}
+            onClick={() => state.setMethod('rt')}
           >
-            של יד
+            רבנו תם
           </button>
         </div>
-
         <button
           type="button"
-          className={`chip ${state.opened ? 'on' : ''}`}
-          onClick={state.toggleOpen}
+          className="icon-btn"
+          onClick={toggleFs}
+          aria-pressed={fs}
+          title={fs ? 'יציאה ממסך מלא' : 'מסך מלא'}
         >
-          {state.opened ? 'סגור' : 'פתח'}
-        </button>
-
-        <span className="taskbar-sep" aria-hidden />
-
-        {state.structure.map((part) => (
-          <button
-            key={part.id}
-            type="button"
-            className={state.selectedId === part.id ? 'chip on' : 'chip'}
-            onClick={() => state.selectPart(part.id)}
-          >
-            {part.label}
-          </button>
-        ))}
-
-        {state.parshiyot.map((part) => (
-          <button
-            key={part.id}
-            type="button"
-            className={state.drawnParsha === part.id ? 'chip on' : 'chip'}
-            onClick={() => state.selectPart(part.id)}
-          >
-            {part.label}
-          </button>
-        ))}
-
-        <button type="button" className="chip ghost" onClick={state.resetCamera}>
-          איפוס
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            {fs ? (
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+            ) : (
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            )}
+          </svg>
+          <span>{fs ? 'יציאה' : 'מסך מלא'}</span>
         </button>
       </div>
     </header>
