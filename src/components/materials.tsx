@@ -10,8 +10,10 @@ export function PartGroup({
   children,
   position,
   rotation,
+  pickable = true,
 }: {
   partId: PartId
+  pickable?: boolean
   onSelect: (id: PartId) => void
   onHover: (id: PartId | null) => void
   children: ReactNode
@@ -22,7 +24,9 @@ export function PartGroup({
     <group
       position={position}
       rotation={rotation}
+      raycast={pickable ? undefined : () => null}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+        if (!pickable) return
         e.stopPropagation()
         onHover(partId)
         document.body.style.cursor = 'pointer'
@@ -41,18 +45,12 @@ export function PartGroup({
   )
 }
 
-const LEATHER = '#1c1916'
-const LEATHER_HOT = '#3d342c'
-
-export function LeatherMat({ highlighted }: { highlighted: boolean }) {
-  return (
-    <meshStandardMaterial
-      color={highlighted ? LEATHER_HOT : LEATHER}
-      roughness={0.97}
-      metalness={0}
-    />
-  )
-}
+export const LEATHER = '#1b1815'
+const LEATHER_HOT = '#4a3d31'
+export const LEATHER_INNER = '#2c2520'
+/** The shin is a lighter, warm tone so it stands out clearly on the black batim. */
+export const SHIN_COLOR = '#c9a46a'
+export const SHIN_HOT = '#e6c48c'
 
 export function LeatherBox({
   args,
@@ -73,7 +71,7 @@ export function LeatherBox({
   const mat = (
     <meshStandardMaterial
       color={highlighted ? LEATHER_HOT : color ?? LEATHER}
-      roughness={0.97}
+      roughness={0.92}
       metalness={0}
     />
   )

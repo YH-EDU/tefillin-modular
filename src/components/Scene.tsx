@@ -1,16 +1,46 @@
 import { Suspense, useEffect, useRef } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
+import { Vector3 } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import type { TefillinState } from '../hooks/useTefillinState'
 import { TefillinRosh } from './TefillinRosh'
 import { TefillinYad } from './TefillinYad'
 
-function CameraRig({ resetKey }: { resetKey: number }) {
+const DEFAULT_POS: [number, number, number] = [4.6, 2.6, 4.6]
+const MIN_D = 2.6
+const MAX_D = 12
+
+function CameraRig({ resetKey, zoomCmd }: { resetKey: number; zoomCmd: TefillinState['zoomCmd'] }) {
   const controls = useRef<OrbitControlsImpl>(null)
+  const camera = useThree((s) => s.camera)
+  const goal = useRef<number | null>(null)
+
   useEffect(() => {
     controls.current?.reset()
+    goal.current = null
   }, [resetKey])
+
+  useEffect(() => {
+    if (!zoomCmd || !controls.current) return
+    const c = controls.current
+    const d = camera.position.distanceTo(c.target)
+    const base = goal.current ?? d
+    const next = zoomCmd.dir > 0 ? base * 0.78 : base * 1.28
+    goal.current = Math.min(MAX_D, Math.max(MIN_D, next))
+  }, [zoomCmd, camera])
+
+  useFrame((_, dt) => {
+    const c = controls.current
+    if (!c || goal.current === null) return
+    const offset = new Vector3().subVectors(camera.position, c.target)
+    const d = offset.length()
+    const nd = d + (goal.current - d) * (1 - Math.exp(-Math.min(dt, 0.1) * 10))
+    offset.setLength(nd)
+    camera.position.copy(c.target).add(offset)
+    c.update()
+    if (Math.abs(nd - goal.current) < 0.005) goal.current = null
+  })
 
   return (
     <OrbitControls
@@ -18,11 +48,16 @@ function CameraRig({ resetKey }: { resetKey: number }) {
       makeDefault
       enableDamping
       dampingFactor={0.08}
-      minDistance={5}
-      maxDistance={11}
-      minPolarAngle={0.45}
-      maxPolarAngle={Math.PI * 0.52}
-      target={[0, 0.12, 0]}
+      enableZoom
+      zoomSpeed={0.9}
+      minDistance={MIN_D}
+      maxDistance={MAX_D}
+      minPolarAngle={0.15}
+      maxPolarAngle={Math.PI * 0.5}
+      target={[0, 0.05, 0]}
+      onStart={() => {
+        goal.current = null
+      }}
     />
   )
 }
@@ -30,33 +65,46 @@ function CameraRig({ resetKey }: { resetKey: number }) {
 export function Scene({ state }: { state: TefillinState }) {
   const common = {
     opened: state.opened,
+    partitions: state.partitions,
+    order: state.order,
+    mode: state.mode,
+    placed: state.placed,
+    marks: state.marks,
     drawnParsha: state.drawnParsha,
+    selectedParsha: state.selectedParsha,
     selectedId: state.selectedId,
     hoveredId: state.hoveredId,
+    hoverSlot: state.hoverSlot,
     onSelect: state.selectPart,
     onHover: state.setHoveredId,
+    onSlotClick: state.clickSlot,
+    onSlotHover: state.setHoverSlot,
+    onDropParsha: state.placeParsha,
   }
 
   return (
     <Canvas
       className="scene-canvas"
-      style={{ width: '100%', height: '100%' }}
-      camera={{ position: [4.8, 2.15, 4.5], fov: 28 }}
+      style={{ width: '100%', height: '100%', touchAction: 'none' }}
+      camera={{ position: DEFAULT_POS, fov: 28 }}
       dpr={[1, 2]}
       gl={{ antialias: true, alpha: false }}
+      onPointerMissed={() => state.setHoverSlot(null)}
     >
-      <color attach="background" args={['#f4f1ea']} />
-      <hemisphereLight color="#ffffff" groundColor="#d8d2c6" intensity={0.9} />
-      <directionalLight position={[2.4, 4.4, 2.2]} intensity={1.15} />
-      <directionalLight position={[-2.4, 2.2, 0.6]} intensity={0.45} />
-      <directionalLight position={[0.2, -0.6, 2.4]} intensity={0.55} />
+      <color attach="background" args={['#f1ede5']} />
+      <hemisphereLight color="#ffffff" groundColor="#cfc7b8" intensity={1.0} />
+      <directionalLight position={[2.4, 4.4, 2.2]} intensity={1.35} />
+      <directionalLight position={[-2.4, 2.2, 0.6]} intensity={0.6} />
+      <directionalLight position={[0.2, -0.6, 2.4]} intensity={0.7} />
+      <directionalLight position={[3.5, 1.2, -1.5]} intensity={0.5} />
+      <directionalLight position={[-1.5, 5, 3]} intensity={0.6} />
       <Suspense fallback={null}>
         <group position={[0, 0.25, 0]}>
           {state.kind === 'rosh' ? <TefillinRosh {...common} /> : <TefillinYad {...common} />}
         </group>
-        <ContactShadows position={[0, -0.95, 0]} opacity={0.16} scale={5} blur={2.8} far={2.4} color="#7a746c" />
+        <ContactShadows position={[0, -0.95, 0]} opacity={0.2} scale={6} blur={2.8} far={2.4} color="#6b655c" />
       </Suspense>
-      <CameraRig resetKey={state.cameraKey} />
+      <CameraRig resetKey={state.cameraKey} zoomCmd={state.zoomCmd} />
     </Canvas>
   )
 }
