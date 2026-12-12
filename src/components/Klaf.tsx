@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { DoubleSide, type Group } from 'three'
-import { KLAF_H, KLAF_W, makeKlafTexture } from './klafArt'
+import { HAND_H, HAND_W, KLAF_H, KLAF_W, makeHandKlafTexture, makeKlafTexture } from './klafArt'
 
 /**
  * A rolled parchment inside its bayit. When "active" it slides out of the open bottom,
@@ -14,6 +14,7 @@ export function Klaf({
   length,
   label,
   verses,
+  sections,
   onClick,
 }: {
   opened: boolean
@@ -22,6 +23,8 @@ export function Klaf({
   length: number
   label: string
   verses: string[]
+  /** Hand parchment: all four parshiot in order, side by side. */
+  sections?: { label: string; verses: string[] }[]
   onClick?: () => void
 }) {
   const ref = useRef<Group>(null)
@@ -33,7 +36,10 @@ export function Klaf({
 
   useEffect(() => {
     let alive = true
-    void document.fonts?.load('500 40px "Frank Ruhl Libre"').then(() => {
+    void Promise.all([
+      document.fonts?.load('500 40px "Stam Ashkenaz CLM"', 'אבגדה׳'),
+      document.fonts?.load('700 40px "Stam Ashkenaz CLM"', 'אבגדה׳'),
+    ]).then(() => {
       if (alive) setFontTick((n) => n + 1)
     })
     return () => {
@@ -41,10 +47,11 @@ export function Klaf({
     }
   }, [])
 
+  const hand = Boolean(sections && sections.length)
   const tex = useMemo(
-    () => makeKlafTexture(label, verses),
+    () => (sections && sections.length ? makeHandKlafTexture(sections) : makeKlafTexture(label, verses)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [label, verses, fontTick],
+    [label, verses, sections, fontTick],
   )
   useEffect(() => () => tex.dispose(), [tex])
 
@@ -92,7 +99,7 @@ export function Klaf({
       </group>
       <group ref={sheet} visible={false}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[KLAF_W, KLAF_H]} />
+          <planeGeometry args={hand ? [HAND_W, HAND_H] : [KLAF_W, KLAF_H]} />
           <meshBasicMaterial map={tex} side={DoubleSide} toneMapped={false} />
         </mesh>
       </group>

@@ -1,12 +1,12 @@
 import { type ReactNode, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import { DoubleSide, type Group } from 'three'
 import type { PartId } from '../data/parts'
 import { getParsha, type ParshaId } from '../data/parshiyot'
 import { LeatherBox, PartGroup, SHIN_COLOR, SHIN_HOT } from './materials'
 import { Klaf } from './Klaf'
-import { SlotBadge } from './SlotBadge'
+import { BayitHit } from './BayitHit'
 import type { Mark, Mode, Slots } from '../hooks/useTefillinState'
 
 export type ModelProps = {
@@ -249,7 +249,11 @@ export function TefillinRosh({
   onSelect,
   onHover,
   onSlotClick,
+  hoverSlot,
+  onSlotHover,
 }: ModelProps) {
+  // Html hit areas are sized in world units, so they follow zoom and viewport size
+  const stageH = useThree((s) => s.size.height)
   const is = (id: PartId) => selectedId === id || hoveredId === id
   const w = CUBE / 4
   const practice = mode === 'practice'
@@ -283,14 +287,13 @@ export function TefillinRosh({
               {practice && placed[i] && <SlideRoll key={placed[i]} length={CUBE * 0.7} mark={marks[i]} />}
 
               {opened && (
-                <Html position={[0, -CUBE / 2 - 0.01, CUBE / 2 + 0.06]} center zIndexRange={[20, 0]}>
-                  <SlotBadge
+                <Html position={[0, 0, 0]} center zIndexRange={[20, 0]} distanceFactor={stageH * 0.0047}>
+                  <BayitHit
                     slot={i}
-                    mark={practice ? marks[i] : null}
-                    filled={practice ? Boolean(placed[i]) : out}
-                    title={practice ? undefined : parsha.label}
-                    label={practice ? 'בית ' + (i + 1) + (placed[i] ? ' – ' + getParsha(placed[i]!).label : ' – ריק') : 'בית ' + (i + 1) + ' – ' + parsha.label}
+                    hot={hoverSlot === i}
+                    label={'בית ' + (i + 1) + (practice && placed[i] ? ' – ' + getParsha(placed[i]!).label : '')}
                     onClick={() => onSlotClick(i)}
+                    onHover={onSlotHover}
                   />
                 </Html>
               )}

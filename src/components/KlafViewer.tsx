@@ -1,16 +1,27 @@
 import { useEffect, useMemo } from 'react'
 import { getParsha } from '../data/parshiyot'
 import type { TefillinState } from '../hooks/useTefillinState'
-import { renderKlafCanvas } from './klafArt'
+import { renderHandKlafCanvas, renderKlafCanvas } from './klafArt'
 
 /** Large, legible view of the unrolled parchment with the full parsha text. */
 export function KlafViewer({ state }: { state: TefillinState }) {
   const id = state.klafOpen && !state.practice ? state.drawnParsha : null
+  const yad = state.kind === 'yad'
+  const order = state.order
   const src = useMemo(() => {
     if (!id) return null
+    if (yad) {
+      return renderHandKlafCanvas(
+        order.map((pid) => {
+          const q = getParsha(pid)
+          return { label: q.label, verses: q.verses }
+        }),
+        2800,
+      ).toDataURL('image/png')
+    }
     const p = getParsha(id)
     return renderKlafCanvas(p.label, p.verses, 2000).toDataURL('image/png')
-  }, [id])
+  }, [id, yad, order])
 
   useEffect(() => {
     if (!id) return
