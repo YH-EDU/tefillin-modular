@@ -4,6 +4,9 @@ import { getParsha } from '../data/parshiyot'
 import { useMemo } from 'react'
 import { Base, CUBE, HollowCell, OpenHinge, type ModelProps } from './TefillinRosh'
 import { Klaf } from './Klaf'
+import { Html } from '@react-three/drei'
+import { useThree } from '@react-three/fiber'
+import { BayitHit } from './BayitHit'
 
 const TINT = { ok: '#c9e6bd', bad: '#f2c1b9', none: '#f7edd6' }
 
@@ -25,6 +28,7 @@ export function TefillinYad({
   onHover,
   onSlotClick,
 }: ModelProps) {
+  const stageH = useThree((s) => s.size.height)
   const is = (id: NonNullable<typeof selectedId>) => selectedId === id || hoveredId === id
   const drawn = drawnParsha ? getParsha(drawnParsha) : null
   const practice = mode === 'practice'
@@ -80,6 +84,18 @@ export function TefillinYad({
           </group>
         )}
       </OpenHinge>
+
+      {opened && !practice && (
+        <Html position={[0, 0, 0]} center zIndexRange={[20, 0]} distanceFactor={stageH * 0.0047}>
+          <BayitHit
+            slot={-1}
+            hot={false}
+            label={drawnParsha ? 'החזרת הקלף לבית' : 'הוצאת הקלף מהבית'}
+            onClick={() => onSlotClick(0)}
+            onHover={() => undefined}
+          />
+        </Html>
+      )}
     </group>
   )
 }

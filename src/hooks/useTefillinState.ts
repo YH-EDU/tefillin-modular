@@ -237,13 +237,16 @@ export function useTefillinState() {
         return
       }
       if (kind === 'yad') {
-        if (drawnParsha) setDrawnParsha(null)
+        // Clicking the hand bayit slides the parchment out; clicking again (or the parchment) returns it.
+        if (!openedBy[kind]) setOpenedBy((o) => ({ ...o, [kind]: true }))
+        setDrawnParsha((d) => (d ? null : order[0]))
+        setFeedback(null)
         return
       }
       const id = order[slot]
       if (id) toggleParsha(id)
     },
-    [practice, selectedParsha, placed, practicePlace, practiceRemove, kind, drawnParsha, order, toggleParsha, say, setDrawnParsha],
+    [practice, selectedParsha, placed, practicePlace, practiceRemove, kind, openedBy, order, toggleParsha, say, setDrawnParsha],
   )
 
   const checkAll = useCallback(() => {

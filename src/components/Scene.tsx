@@ -9,16 +9,36 @@ import { TefillinYad } from './TefillinYad'
 
 const DEFAULT_POS: [number, number, number] = [4.6, 2.6, 4.6]
 const MIN_D = 2.6
-const MAX_D = 12
+const MAX_D = 22
+// Narrow (portrait) stages see less horizontally; pull the camera back so the unrolled klaf fits.
+const REF_ASPECT = 0.9
+function fitDistance(aspect: number) {
+  return Math.min(Math.max(REF_ASPECT / aspect, 1), 1.9)
+}
 
 function CameraRig({ resetKey, zoomCmd }: { resetKey: number; zoomCmd: TefillinState['zoomCmd'] }) {
   const controls = useRef<OrbitControlsImpl>(null)
   const camera = useThree((s) => s.camera)
   const goal = useRef<number | null>(null)
+  const size = useThree((s) => s.size)
+  const fitted = useRef('')
+  useFrame(() => {
+    const c = controls.current
+    if (!c) return
+    const key = size.width + 'x' + size.height + ':' + resetKey
+    if (fitted.current === key) return
+    fitted.current = key
+    const dir = camera.position.clone().sub(c.target)
+    const d = new Vector3(...DEFAULT_POS).length() * fitDistance(size.width / size.height)
+    camera.position.copy(c.target).add(dir.setLength(d))
+    c.update()
+    goal.current = null
+  })
 
   useEffect(() => {
     controls.current?.reset()
     goal.current = null
+    fitted.current = ''
   }, [resetKey])
 
   useEffect(() => {
