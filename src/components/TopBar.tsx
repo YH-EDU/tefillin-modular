@@ -81,6 +81,24 @@ export function TopBar({ state }: { state: TefillinState }) {
       </div>
 
       <div className="topbar-end">
+        <div className="method mode" role="group" aria-label="מצב תצוגה או תרגול">
+          <button
+            type="button"
+            className={state.mode === 'view' ? 'on' : ''}
+            aria-pressed={state.mode === 'view'}
+            onClick={() => state.setMode('view')}
+          >
+            תצוגה
+          </button>
+          <button
+            type="button"
+            className={state.mode === 'practice' ? 'on' : ''}
+            aria-pressed={state.mode === 'practice'}
+            onClick={() => state.setMode('practice')}
+          >
+            תרגול
+          </button>
+        </div>
         <div className="method" role="group" aria-label="שיטת סידור הפרשיות">
           <button
             type="button"

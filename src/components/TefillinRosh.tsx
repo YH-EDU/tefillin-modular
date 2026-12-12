@@ -6,11 +6,16 @@ import type { PartId } from '../data/parts'
 import { getParsha, type ParshaId } from '../data/parshiyot'
 import { LeatherBox, PartGroup, SHIN_COLOR, SHIN_HOT } from './materials'
 import { Klaf } from './Klaf'
+import { SlotBadge } from './SlotBadge'
+import type { Mark, Mode, Slots } from '../hooks/useTefillinState'
 
 export type ModelProps = {
   opened: boolean
   partitions: boolean
   order: ParshaId[]
+  mode: Mode
+  placed: Slots
+  marks: Mark[]
   drawnParsha: ParshaId | null
   selectedParsha: ParshaId | null
   selectedId: PartId | null
@@ -212,14 +217,32 @@ function Grooves({ partitions }: { partitions: boolean }) {
   )
 }
 
-export function dragParsha(): ParshaId | null {
-  return (window as unknown as { __dragParsha?: ParshaId | null }).__dragParsha ?? null
+/** A rolled parchment placed in a compartment in practice mode; slides in through the open bottom. */
+export function SlideRoll({ length = 0.7, mark }: { length?: number; mark: Mark }) {
+  const ref = useRef<Group>(null)
+  const k = useRef(0)
+  useFrame((_, dt) => {
+    k.current += (1 - k.current) * damp(dt, 7)
+    if (ref.current) ref.current.position.set(0, -0.34 - (1 - k.current) * 0.9, 0)
+  })
+  const color = mark === 'ok' ? '#cfe8c4' : mark === 'bad' ? '#f1c2bb' : '#f1e3c2'
+  return (
+    <group ref={ref} position={[0, -1.24, 0]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.07, 0.07, length, 20]} />
+        <meshStandardMaterial color={color} roughness={0.9} metalness={0} />
+      </mesh>
+    </group>
+  )
 }
 
 export function TefillinRosh({
   opened,
   partitions,
   order,
+  mode,
+  placed,
+  marks,
   drawnParsha,
   selectedId,
   hoveredId,
@@ -229,6 +252,7 @@ export function TefillinRosh({
 }: ModelProps) {
   const is = (id: PartId) => selectedId === id || hoveredId === id
   const w = CUBE / 4
+  const practice = mode === 'practice'
 
   return (
     <group>
@@ -237,40 +261,37 @@ export function TefillinRosh({
       <OpenHinge opened={opened}>
         {[0, 1, 2, 3].map((i) => {
           const id = order[i]
-          const out = drawnParsha === id
+          const out = !practice && drawnParsha === id
+          const parsha = getParsha(id)
           return (
             <SpreadCell key={i} i={i} partitions={partitions}>
               <PartGroup partId={id} onSelect={onSelect} onHover={onHover}>
                 <HollowCell width={w - 0.012} highlighted={is(id) || is('bayit')} />
               </PartGroup>
 
-              {/* the parchment slides out of the open bottom and unrolls, as on main */}
-              <Klaf
-                opened={opened}
-                active={out}
-                x={0}
-                length={w * 0.72}
-                label={getParsha(id).label}
-                verse={getParsha(id).verses[0] ?? ''}
-                onClick={() => onSlotClick(i)}
-              />
+              {!practice && (
+                <Klaf
+                  opened={opened}
+                  active={out}
+                  x={-(i - 1.5) * w}
+                  length={w * 0.72}
+                  label={parsha.label}
+                  verses={parsha.verses}
+                  onClick={() => onSlotClick(i)}
+                />
+              )}
+              {practice && placed[i] && <SlideRoll key={placed[i]} length={CUBE * 0.7} mark={marks[i]} />}
 
-              {/* fallback: small numbered badge at the compartment opening */}
               {opened && (
                 <Html position={[0, -CUBE / 2 - 0.01, CUBE / 2 + 0.06]} center zIndexRange={[20, 0]}>
-                  <button
-                    type="button"
-                    className={`slot-badge${out ? ' filled' : ''}`}
-                    dir="rtl"
-                    title={getParsha(id).label}
-                    aria-label={`בית ${i + 1} – ${getParsha(id).label}`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onSlotClick(i)
-                    }}
-                  >
-                    {i + 1}
-                  </button>
+                  <SlotBadge
+                    slot={i}
+                    mark={practice ? marks[i] : null}
+                    filled={practice ? Boolean(placed[i]) : out}
+                    title={practice ? undefined : parsha.label}
+                    label={practice ? 'בית ' + (i + 1) + (placed[i] ? ' – ' + getParsha(placed[i]!).label : ' – ריק') : 'בית ' + (i + 1) + ' – ' + parsha.label}
+                    onClick={() => onSlotClick(i)}
+                  />
                 </Html>
               )}
             </SpreadCell>

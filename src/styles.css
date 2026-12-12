@@ -150,6 +150,10 @@ button:focus-visible {
   border-inline-start: 2px solid var(--line-strong);
 }
 
+.method.mode button.on {
+  background: var(--dark);
+}
+
 .method button.on {
   background: var(--accent);
   color: #fff8ec;
@@ -600,5 +604,250 @@ button:focus-visible {
     height: 1.45rem;
     font-size: 0.9rem;
     border-width: 1.5px;
+  }
+}
+
+
+/* ---------- practice mode ---------- */
+.check-btn {
+  border: 2px solid #1f5a2e;
+  background: #e5f3de;
+  color: #14401f;
+  border-radius: 10px;
+  padding: 0.25rem 0.9rem;
+  font-weight: 700;
+}
+
+.check-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.check-btn + .reset-btn {
+  margin-inline-start: 0;
+}
+
+.tray-count + .check-btn,
+.tray-head h2 + .check-btn {
+  margin-inline-start: auto;
+}
+
+.slot-board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.slot-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.35rem 0.2rem 0.45rem;
+  min-height: 4.6rem;
+  border: 2px dashed var(--line-strong);
+  border-radius: 12px;
+  background: #fff;
+  text-align: center;
+}
+
+.slot-no {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.slot-name {
+  font-family: 'Frank Ruhl Libre', Georgia, serif;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.15;
+}
+
+.slot-mark {
+  position: absolute;
+  top: 0.1rem;
+  inset-inline-start: 0.3rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.slot-cell.full {
+  border-style: solid;
+}
+
+.slot-cell.ok {
+  background: #e5f3de;
+  border-color: #1f5a2e;
+}
+
+.slot-cell.ok .slot-mark {
+  color: #1f5a2e;
+}
+
+.slot-cell.bad {
+  background: #fbe4df;
+  border-color: #a3281b;
+}
+
+.slot-cell.bad .slot-mark {
+  color: #a3281b;
+}
+
+.slot-badge.ok {
+  background: #d9f0cf;
+  border-color: #1f5a2e;
+  color: #1f5a2e;
+}
+
+.slot-badge.bad {
+  background: #fbd9d3;
+  border-color: #a3281b;
+  color: #a3281b;
+}
+
+.done-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 14px;
+  background: #e5f3de;
+  border: 2px solid #1f5a2e;
+  color: #14401f;
+}
+
+.done-banner div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.done-banner strong {
+  font-size: 1.2rem;
+}
+
+.done-check {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: #1f5a2e;
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.feedback.warn {
+  color: #8a3b0c;
+}
+
+.klaf-zoom {
+  margin-inline-start: auto;
+  border: 2px solid var(--accent);
+  background: #fff;
+  color: var(--accent);
+  border-radius: 10px;
+  padding: 0.2rem 0.75rem;
+  font-weight: 700;
+}
+
+.klaf-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+  background: rgba(24, 16, 10, 0.78);
+}
+
+.klaf-viewer img {
+  max-width: min(96vw, 1500px);
+  max-height: 92vh;
+  border-radius: 10px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  background: #f3e6c8;
+}
+
+.klaf-close {
+  position: absolute;
+  top: 0.8rem;
+  inset-inline-start: 0.9rem;
+  border: 2px solid #fff;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 12px;
+  padding: 0.4rem 1rem;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 1400px) and (min-width: 861px) {
+  .topbar {
+    gap: 0.7rem;
+    padding-inline: 0.7rem;
+  }
+  .brand {
+    font-size: 1.3rem;
+  }
+  .controls {
+    gap: 0.5rem;
+  }
+  .kind-btn,
+  .tool-btn {
+    padding: 0.35rem 0.65rem;
+    min-width: 0;
+    font-size: 1.02rem;
+  }
+  .topbar-end {
+    gap: 0.45rem;
+  }
+  .method button {
+    padding: 0.4rem 0.7rem;
+    font-size: 1rem;
+  }
+  .icon-btn {
+    padding: 0.4rem 0.6rem;
+  }
+}
+
+@media (max-width: 860px) {
+  .slot-board {
+    gap: 0.3rem;
+  }
+  .slot-cell {
+    min-height: 3.6rem;
+    padding: 0.25rem 0.1rem;
+  }
+  .slot-name {
+    font-size: 0.85rem;
+  }
+  .slot-no {
+    font-size: 0.72rem;
+  }
+}
+
+.reader-head {
+  flex-wrap: wrap;
+}
+
+.klaf-zoom {
+  flex-basis: 100%;
+  margin-inline-start: 0;
+  padding: 0.3rem 0.75rem;
+}
+
+@media (max-width: 860px) {
+  .parsha-panel {
+    overflow-y: auto;
+  }
+  .reader {
+    flex-shrink: 0;
+    min-height: 9rem;
   }
 }
